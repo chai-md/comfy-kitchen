@@ -1,7 +1,7 @@
 # GB10 (`sm_121`) fork of `comfy-kitchen` — index
 
 A fork of upstream `Comfy-Org/comfy-kitchen` that adds a **Triton INT8 GEMM path** and **fused
-modulation (scale/shift)** for GB10 (sm_121). The fork is the seven commits on
+modulation (scale/shift)** for GB10 (sm_121). The fork is the thirteen commits on
 `gb10-optimized`; this document set is split by purpose (it replaces the former single-file
 `SM121_FORK_GUIDE.md`).
 
@@ -11,7 +11,7 @@ Japanese: [SM121_FORK_GUIDE.md](SM121_FORK_GUIDE.md)
 | :--- | :--- |
 | Target machine | dgxspark1 (GB10 / 48 SM / 2190 MHz, clock cap 2200) |
 | Prerequisites | CUDA 13.x, Python 3.13, `torch 2.15+cu132`, Triton 3.9 |
-| Version | `0.2.41+gb10.1` (PEP 440 local version, to avoid confusion with the upstream release) |
+| Version | `0.2.42+gb10.1` (PEP 440 local version, to avoid confusion with the upstream release) |
 | Scope of change | **Python only** (no CUDA/C++ diff; `_C.abi3.so` is rebuilt but identical) |
 | Default branch | `gb10-optimized` (`main` is an upstream mirror) |
 
@@ -49,7 +49,7 @@ python -m pytest tests/test_int8.py tests/test_scale_shift.py -q      # 290 pass
 
 ## 2. Fork state (the essentials)
 
-- The default branch is `gb10-optimized`. The fork's substance is the seven commits in
+- The default branch is `gb10-optimized`. The fork's substance is the thirteen commits in
   `main..gb10-optimized`; `git log --oneline main..origin/gb10-optimized` is authoritative
   (SHAs change on every rebase).
 - `main` is a mirror carrying upstream commits only. **Never check out `main` in this clone** —

@@ -22,9 +22,9 @@ English: [OPERATIONS.en.md](OPERATIONS.en.md)
 | :--- | :--- |
 | フォーク | `chai-md/comfy-kitchen`（`origin`、HTTPS）。**default branch は `gb10-optimized`** |
 | 上流 | `Comfy-Org/comfy-kitchen`（`upstream`、`git fetch upstream` で追従） |
-| 作業ブランチ | **`gb10-optimized`**（7コミット＝パッチ系列5＋docs/bench 1＋版数1。常に `main` の直上に rebase する） |
+| 作業ブランチ | **`gb10-optimized`**（13コミット＝パッチ系列5＋docs/bench 6＋版数1＋フック更新1。常に `main` の直上に rebase する） |
 | `main` | **上流のミラー**（上流と同一コミットのみ）。直接コミットしない・checkout しない |
-| 変更の実体 | `git log --oneline main..origin/gb10-optimized` の 7 コミット |
+| 変更の実体 | `git log --oneline main..origin/gb10-optimized` の 13 コミット |
 | ローカル | このリポジトリ。ビルド/テストは直下の `.venv`、ComfyUI から使う場合は ComfyUI 側の venv にも editable で入れる（§3.3） |
 
 ```bash
@@ -45,23 +45,30 @@ git submodule update --init --depth 1   # 必須（§3.1）
 git fetch upstream && git branch -f main upstream/main && git push origin main
 ```
 
-履歴は 7 本（パッチ系列5＋docs/bench 1＋版数1）。**ブランチ名ではなく範囲で追う**（`main..gb10-optimized` がフォークの実体）。
+履歴は 13 本（パッチ系列5＋docs/bench 6＋版数1＋フック更新1）。**ブランチ名ではなく範囲で追う**（`main..gb10-optimized` がフォークの実体）。
 
 | コミット | 内容 |
 | :--- | :--- |
-| `f5d2558` | Triton INT8 融合 GEMM＋タイル表＋ディスパッチ＋residual 融合＋`tensor/scale_shift.py` 初版＋テスト |
-| `dfcd33d` | `scale_shift`: 変調テンソルを活性 dtype に丸める（fp32 adaLN 対応。これが無いと H3 の絵が変わる） |
-| `b319605` | `scale_shift`: 非連続な変調ビューを `.contiguous()` 化、カバレッジ検証を追加 |
-| `2ce8f0d` | ComfyUI 側フックを `patches/comfyui-minimax-modulation.patch` として同梱 |
-| `0f83d79` | 比較基準を素の comfy-kitchen に修正、Triton ゲートを 40 へ、計測スクリプト `bench/` を同梱 |
-| `e0aa594` | guide / bench / docs の集約1本（旧11本を squash。元メッセージ全文は commit body に保存） |
-| `400aee0` | `pyproject.toml` の版数を `0.2.41+gb10.1` に（上流版との取り違え防止） |
+| `5b7ec2f` | Triton INT8 融合 GEMM＋タイル表＋ディスパッチ＋residual 融合＋`tensor/scale_shift.py` 初版＋テスト |
+| `e5767f5` | `scale_shift`: 変調テンソルを活性 dtype に丸める（fp32 adaLN 対応。これが無いと H3 の絵が変わる） |
+| `fe44e28` | `scale_shift`: 非連続な変調ビューを `.contiguous()` 化、カバレッジ検証を追加 |
+| `c5e7186` | ComfyUI 側フックを `patches/comfyui-minimax-modulation.patch` として同梱 |
+| `5455eac` | 比較基準を素の comfy-kitchen に修正、Triton ゲートを 40 へ、計測スクリプト `bench/` を同梱 |
+| `8f2baad` | guide / bench / docs の集約1本（旧11本を squash。元メッセージ全文は commit body に保存） |
+| `6c2f0e0` | `pyproject.toml` の版数を `0.2.42+gb10.1` に（上流版との取り違え防止） |
+| `872179c` | guide を索引＋operations / design / measurements の4本に分割 |
+| `3d255ea` | README から GB10 guide へリンク、英語版を追加 |
+| `6a049e9` | 上流 #301 が int8 実測を変えないことを記録 |
+| `7c16bed` | 上流 #301 のカーネルを GB10 帯域天井に対して実測 |
+| `368ce80` | ComfyUI フックを v0.45.0 向けに更新 |
+| `8d808e8` | ComfyUI 側パッチを既定で適用しない方針に変更 |
 
 版数の `+gb10.1` は PEP 440 のローカル版数で、既定ブランチから
 `pip install git+https://github.com/chai-md/comfy-kitchen` した場合にこの値になる。既存の editable 環境は
-再インストールするまで dist-info が `0.2.41` のまま（import 先は変わらないので動作に影響はない）。
+再インストールするまで dist-info が `0.2.42` のまま（import 先は変わらないので動作に影響はない）。
 
-> 注: rebase のたびに SHA は書き換わる。上の SHA は 2026-11-09 時点。**範囲と内容で追う**こと。
+> 注: rebase のたびに SHA は書き換わる。上の SHA は 2026-11-29 時点（上流 `4d0a996` = v0.2.42 系）。
+> **範囲と内容で追う**こと。
 
 ```bash
 # 同じ状態を別マシンで再現する場合
@@ -137,6 +144,10 @@ python -c "import comfy_kitchen, pathlib; print(pathlib.Path(comfy_kitchen.__fil
 ```
 
 再ビルド不要なのは Python 側だけ。**C++/CUDA（`_C.abi3.so`）を触ったら両方の venv で再ビルド**する。
+
+- ComfyUI の `requirements.txt` は `comfy-kitchen==0.2.42` に上げてある（ローカル差分、2026-11-29）。
+  ピンが古いままだと `pip install -r requirements.txt` が editable のフォークを素の wheel で
+  置き換え、`local-comfy-kitchen` モッドの版数ゲート（wheel と vendored files の一致）が落ちる。
 
 ### 3.4 インストール直後の動作確認
 
@@ -267,7 +278,7 @@ python -m pytest tests/test_int8.py tests/test_scale_shift.py -q
 cd ~/comfy-kitchen
 git fetch upstream
 git switch gb10-optimized                   # main は checkout しない（§2）
-git rebase upstream/main                    # パッチ列（7本）を上流 tip に載せ替え
+git rebase upstream/main                    # パッチ列（13本）を上流 tip に載せ替え
 git submodule update --init --depth 1
 
 source .venv/bin/activate                   # §3.2 の venv
@@ -281,7 +292,7 @@ git branch -f main upstream/main && git push origin main
 
 - GitHub の "Sync fork" は **`main` を開いている時だけ**押す（`gb10-optimized` には上流の同名ブランチが無いので出ない）。
   `gh repo sync` も既定ブランチを見るため、使うなら `gh repo sync chai-md/comfy-kitchen -b main` と明示する。
-- 同期点にタグを打つなら `gb10-0.2.41-1` のように **`v` prefix を避ける**
+- 同期点にタグを打つなら `gb10-0.2.42-1` のように **`v` prefix を避ける**
   （fork の `build-wheels.yml` が `tags: v*` で全ターゲットのホイールビルドを起動する）。
 - コンフリクトしやすいのは **(1) `_cutlass_int8_dequant()` の 3 呼び出し箇所**、
   **(2) triton 側 `int8_linear()` の末尾**、**(3) `__init__.py` の `int8_linear()` 冒頭**。
@@ -292,6 +303,17 @@ git branch -f main upstream/main && git push origin main
 - 上流が `_TRITON_INT8_MIN_M` の帯域やタイル表に触れたら、[MEASUREMENTS.md](MEASUREMENTS.md) の比較表を取り直す
   （`~/archive/patches/bench_int8_baseline.py` を A / `gb10-optimized` の 2 状態で流すだけ）。
 - ComfyUI 側は `git pull` でフックが外れるので、§4 のパッチを再適用する。
+
+**追従実績（v0.2.42 / 2026-11-29）**: 13本を `upstream/main`（`4d0a996`）へ rebase。
+
+- 衝突は `pyproject.toml` の版数行のみ（`0.2.42+gb10.1` に解決）。fork 側の変更は無傷。
+- `_C.abi3.so` を `COMFY_CUDA_ARCHS=121` で再ビルド（2m37s）し、`tests/` 全件通過。
+- thin-M（M=40/56/64 で 40.8/40.8/40.5 µs 対 CUTLASS 42.3/64.4/91.1 µs）と
+  N 依存の実測は [MEASUREMENTS.md](MEASUREMENTS.md) と一致し、回帰なし。
+- 上流 `9f9f246` が `get_cublas_workspace()` を「呼び出し毎の確保」に変更（CUDA Graph Tree での
+  保持対策）。Triton 経路はこの関数を使わないため数値・速度とも不変。CUTLASS/cublas
+  フォールバック経路は毎回確保のコストが乗るが、上流の正式な修正なので追従する。
+- 数値: Triton と CUTLASS は依然ビット一致、cublas のみ最大 1.9e-6 の差（従来どおり）。
 
 ---
 
@@ -307,7 +329,7 @@ git branch -f main upstream/main && git push origin main
 | 数値が CUTLASS と一致しない | ランチャーの `BM/BN/BK/G/warps/stages` を定数のままにしている（DESIGN §2）。ただし **N が16の倍数でない場合は上流 CUTLASS の方が壊れている**（DESIGN §9.4）ので、厳密参照で判定する |
 | `expand()` したスケールで値が壊れる / OOB | ゲートが `is_contiguous()` を要求する。呼び出し側で `.contiguous()` するか、CUTLASS に落とす |
 | `torch.compile` で autograd エラー | `requires_grad` 付き入力は意図的に Python trace へ落とす（DESIGN §9.1）。訓練で使うなら custom op に autograd 登録が必要 |
-| ComfyUI 起動ログの `comfy-kitchen version` が `0.2.41` のまま | §3.3 の再インストールをしていない（`0.2.41+gb10.1` になるはず） |
+| ComfyUI 起動ログの `comfy-kitchen version` が `0.2.42` のまま | §3.3 の再インストールをしていない（`0.2.42+gb10.1` になるはず） |
 
 ---
 
@@ -324,8 +346,8 @@ git -C ~/ComfyUI apply -R ~/comfy-kitchen/patches/comfyui-minimax-modulation.pat
 
 # 4) フォークごと戻す（上流相当の状態）
 source ~/ComfyUI/.venv/bin/activate
-uv pip install --force-reinstall "comfy-kitchen==0.2.41"
+uv pip install --force-reinstall "comfy-kitchen==0.2.42"
 ```
 
-注意: `comfy-kitchen==0.2.41` は PEP 440 の public 版一致で `0.2.41+gb10.1` にも一致するため、
+注意: `comfy-kitchen==0.2.42` は PEP 440 の public 版一致で `0.2.42+gb10.1` にも一致するため、
 `--force-reinstall` を付けないと fork の editable が残る。

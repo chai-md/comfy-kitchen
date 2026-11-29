@@ -21,9 +21,9 @@ Japanese: [OPERATIONS.md](OPERATIONS.md)
 | :--- | :--- |
 | Fork | `chai-md/comfy-kitchen` (`origin`, HTTPS). **The default branch is `gb10-optimized`** |
 | Upstream | `Comfy-Org/comfy-kitchen` (`upstream`, followed with `git fetch upstream`) |
-| Work branch | **`gb10-optimized`** (7 commits: 5 patch commits, 1 docs/bench, 1 version. Always rebased directly onto `main`) |
+| Work branch | **`gb10-optimized`** (13 commits: 5 patch commits, 6 docs/bench, 1 version, 1 hook refresh. Always rebased directly onto `main`) |
 | `main` | **Upstream mirror** (upstream commits only). Never commit to it, never check it out |
-| Substance of the fork | The 7 commits in `git log --oneline main..origin/gb10-optimized` |
+| Substance of the fork | The 13 commits in `git log --oneline main..origin/gb10-optimized` |
 | Local | This repository. Build/test in the `.venv` at the repo root; to have ComfyUI use it, install it editable into ComfyUI's venv as well (§3.3) |
 
 ```bash
@@ -44,26 +44,32 @@ Update the mirror without a checkout:
 git fetch upstream && git branch -f main upstream/main && git push origin main
 ```
 
-The history is 7 commits (5 patch commits, 1 docs/bench, 1 version). **Track it by range, not by
+The history is 13 commits (5 patch commits, 6 docs/bench, 1 version, 1 hook refresh). **Track it by range, not by
 branch name** (`main..gb10-optimized` is the substance of the fork).
 
 | Commit | Content |
 | :--- | :--- |
-| `f5d2558` | Triton INT8 fused GEMM + tile table + dispatch + residual fusion + first `tensor/scale_shift.py` + tests |
-| `dfcd33d` | `scale_shift`: round modulation tensors to the activation dtype (fp32 adaLN support; without it the H3 picture changes) |
-| `b319605` | `scale_shift`: `.contiguous()` for non-contiguous modulation views, add coverage validation |
-| `2ce8f0d` | Ship the ComfyUI-side hook as `patches/comfyui-minimax-modulation.patch` |
-| `0f83d79` | Fix the comparison baseline to stock comfy-kitchen, raise the Triton gate to 40, ship the `bench/` scripts |
-| `e0aa594` | One consolidation commit for guide/bench/docs (11 earlier commits squashed; original messages kept in the commit body) |
-| `400aee0` | Set `pyproject.toml` version to `0.2.41+gb10.1` (to avoid confusion with the upstream release) |
+| `5b7ec2f` | Triton INT8 fused GEMM + tile table + dispatch + residual fusion + first `tensor/scale_shift.py` + tests |
+| `e5767f5` | `scale_shift`: round modulation tensors to the activation dtype (fp32 adaLN support; without it the H3 picture changes) |
+| `fe44e28` | `scale_shift`: `.contiguous()` for non-contiguous modulation views, add coverage validation |
+| `c5e7186` | Ship the ComfyUI-side hook as `patches/comfyui-minimax-modulation.patch` |
+| `5455eac` | Fix the comparison baseline to stock comfy-kitchen, raise the Triton gate to 40, ship the `bench/` scripts |
+| `8f2baad` | One consolidation commit for guide/bench/docs (11 earlier commits squashed; original messages kept in the commit body) |
+| `6c2f0e0` | Set `pyproject.toml` version to `0.2.42+gb10.1` (to avoid confusion with the upstream release) |
+| `872179c` | Split the guide into an index plus operations / design / measurements |
+| `3d255ea` | Link the GB10 guide from the README, add English mirrors |
+| `6a049e9` | Record that upstream #301 leaves the int8 measurements unchanged |
+| `7c16bed` | Measure the #301 kernels against the GB10 bandwidth roof |
+| `368ce80` | Refresh the ComfyUI hook for v0.45.0 |
+| `8d808e8` | Make the ComfyUI-side patches optional by default |
 
 The `+gb10.1` is a PEP 440 local version; installing `pip install git+https://github.com/chai-md/comfy-kitchen`
 from the default branch produces exactly that. An existing editable environment keeps reporting
-`0.2.41` in its dist-info until you reinstall (the import target does not change, so behaviour is
+`0.2.42` in its dist-info until you reinstall (the import target does not change, so behaviour is
 unaffected).
 
-> Note: every rebase rewrites the SHAs. The SHAs above are as of 2026-11-09. **Track by range and
-> content.**
+> Note: every rebase rewrites the SHAs. The SHAs above are as of 2026-11-29 (upstream `4d0a996`,
+> the v0.2.42 line). **Track the range and the content**, not the hashes.
 
 ```bash
 # Reproduce the same state on another machine
@@ -144,6 +150,10 @@ python -c "import comfy_kitchen, pathlib; print(pathlib.Path(comfy_kitchen.__fil
 
 Only the Python side skips the rebuild. **If you touch C++/CUDA (`_C.abi3.so`), rebuild in both
 venvs.**
+
+- ComfyUI's `requirements.txt` is pinned to `comfy-kitchen==0.2.42` (local diff, 2026-11-29). With a
+  stale pin, `pip install -r requirements.txt` replaces the editable fork with the stock wheel and the
+  `local-comfy-kitchen` mod's version gate (wheel must match the vendored files) fails.
 
 ### 3.4 Post-install smoke test
 
@@ -274,7 +284,7 @@ The work branch is `gb10-optimized` (§2). To move onto a new upstream release, 
 cd ~/comfy-kitchen
 git fetch upstream
 git switch gb10-optimized                   # never check out main (§2)
-git rebase upstream/main                    # replay the 7-commit patch series onto the upstream tip
+git rebase upstream/main                    # replay the 13-commit patch series onto the upstream tip
 git submodule update --init --depth 1
 
 source .venv/bin/activate                   # the venv from §3.2
@@ -289,7 +299,7 @@ git branch -f main upstream/main && git push origin main
 - GitHub's "Sync fork" button should only be pressed **while `main` is open** (`gb10-optimized` has
   no same-named upstream branch, so the button does not appear there). `gh repo sync` also looks at
   the default branch — if you use it, be explicit: `gh repo sync chai-md/comfy-kitchen -b main`.
-- If you tag sync points, avoid a `v` prefix: use `gb10-0.2.41-1`, because the fork's
+- If you tag sync points, avoid a `v` prefix: use `gb10-0.2.42-1`, because the fork's
   `build-wheels.yml` triggers a full wheel-build matrix on `tags: v*`.
 - The conflict-prone spots are **(1) the three `_cutlass_int8_dequant()` call sites**, **(2) the tail
   of `int8_linear()` on the triton side**, **(3) the head of `int8_linear()` in `__init__.py`**.
@@ -302,6 +312,18 @@ git branch -f main upstream/main && git push origin main
   in [MEASUREMENTS.en.md](MEASUREMENTS.en.md) (run `~/archive/patches/bench_int8_baseline.py` in the
   two states, A and `gb10-optimized`).
 - A ComfyUI `git pull` drops the hook, so re-apply the patch from §4.
+
+**Rebase record (v0.2.42 / 2026-11-29)**: 13 commits replayed onto `upstream/main` (`4d0a996`).
+
+- The only conflict was the `pyproject.toml` version line (resolved as `0.2.42+gb10.1`); the fork's
+  own changes applied untouched.
+- `_C.abi3.so` rebuilt with `COMFY_CUDA_ARCHS=121` (2m37s); the full `tests/` suite passes.
+- Thin-M (M=40/56/64 at 40.8/40.8/40.5 µs vs CUTLASS 42.3/64.4/91.1 µs) and the N-dependence
+  re-measurement match [MEASUREMENTS.en.md](MEASUREMENTS.en.md) — no regression.
+- Upstream `9f9f246` changed `get_cublas_workspace()` to allocate per call (so nothing is retained in
+  CUDA graph pools). The Triton path does not use it, so its numbers and speed are unchanged; the
+  CUTLASS/cublas fallback pays one allocation per call, which is upstream's intended fix, so follow it.
+- Numbers: Triton and CUTLASS remain bit-identical; cublas differs by at most 1.9e-6 (as before).
 
 ---
 
@@ -317,7 +339,7 @@ git branch -f main upstream/main && git push origin main
 | Numbers do not match CUTLASS | The launcher's `BM/BN/BK/G/warps/stages` are still constants (DESIGN §2). Note that **when N is not a multiple of 16 the upstream CUTLASS kernel is the broken one** (DESIGN §9.4), so judge against an exact reference |
 | `expand()`ed scales produce wrong values / OOB | The gate requires `is_contiguous()`. Call `.contiguous()` on the caller side or fall back to CUTLASS |
 | `torch.compile` autograd error | Inputs with `requires_grad` deliberately fall back to Python tracing (DESIGN §9.1). Training needs autograd registered on the custom op |
-| ComfyUI's startup log still reports `comfy-kitchen version` `0.2.41` | You have not reinstalled per §3.3 (it should read `0.2.41+gb10.1`) |
+| ComfyUI's startup log still reports `comfy-kitchen version` `0.2.42` | You have not reinstalled per §3.3 (it should read `0.2.42+gb10.1`) |
 
 ---
 
@@ -334,8 +356,8 @@ git -C ~/ComfyUI apply -R ~/comfy-kitchen/patches/comfyui-minimax-modulation.pat
 
 # 4) drop the fork entirely (upstream-equivalent state)
 source ~/ComfyUI/.venv/bin/activate
-uv pip install --force-reinstall "comfy-kitchen==0.2.41"
+uv pip install --force-reinstall "comfy-kitchen==0.2.42"
 ```
 
-Note: `comfy-kitchen==0.2.41` matches `0.2.41+gb10.1` under PEP 440's public-version rule, so
+Note: `comfy-kitchen==0.2.42` matches `0.2.42+gb10.1` under PEP 440's public-version rule, so
 without `--force-reinstall` the fork's editable install survives.

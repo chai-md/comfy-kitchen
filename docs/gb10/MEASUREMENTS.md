@@ -32,11 +32,14 @@ torch 2.15.0+cu132（2026-10-30）。設計は [DESIGN.md](DESIGN.md)、手順�
 効果があるのは **INT8 GEMM と 変調**。attention はフォーク起因ではなく、ComfyUI の起動フラグ
 `--use-sage-attention` による（SA2 53.9 ms/層、SDPA だと 96.6 ms/層でこの段階が 2.69 → 4.86 s）。
 
-> 注: 本表の「素」は v0.2.40（`cdab478`）。フォークのベースは v0.2.41（`7d6a22a`）で、上流 #301
-> （CUDA ブロック量子化の 64bit packed load/store 化と fused RMS-RoPE）を含むが、#301 は
-> int8 convrot / `int8_linear` に触れないため本表の差分は不変。`0.2.41+gb10.1` で取り直した
+> 注: 本表の「素」は v0.2.40（`cdab478`）。フォークのベースは現在 v0.2.42（`4d0a996`）で、v0.2.41 以降の
+> 上流差分（#301 の CUDA ブロック量子化 64bit packed load/store と fused RMS-RoPE、#335/#336/#349/#352 の
+> GN・RoPE・AdaLN・neighborhood attention 最適化、#354 の cuBLAS workspace 寿命修正）を含むが、
+> いずれも int8 convrot / `int8_linear` の演算順序に触れないため本表の差分は不変。`0.2.41+gb10.1` で取り直した
 > フォーク側は GEMM 3816 ms/forward、rotate+quant 285 ms、modulate 433 → 154 ms、
 > attention 96.5 → 53.7 ms（合計 ~6.94 s）で、GEMM・変調・attention は本表と一致した。
+> `0.2.42+gb10.1`（2026-11-29 rebase）でも同値: 4096³ が 1064.5 µs / 129 TOPS（CUTLASS 1201.3 µs）、
+> M=40/56/64 が 40.8/40.8/40.5 µs（CUTLASS 42.3/64.4/91.1 µs）で、Triton と CUTLASS のビット一致も維持。
 >
 > **変調の 0.16 s は ComfyUI 側フック適用時の値**（DESIGN §7）。フックを外すと torch 実装の 433 ms に戻り、
 > 合計は 7.33 s / **1.55x**（GEMM だけで 4.05 s の短縮）。フックは 2026-11-11 以降 既定では適用しない。

@@ -35,12 +35,15 @@ The gain is in **INT8 GEMM and modulation**. The attention difference does not c
 comes from ComfyUI's `--use-sage-attention` launch flag (SA2 53.9 ms/layer; with SDPA it is
 96.6 ms/layer and this stage becomes 2.69 → 4.86 s).
 
-> Note: the "stock" column is v0.2.40 (`cdab478`). The fork is based on v0.2.41 (`7d6a22a`), which
-> includes upstream #301 (64-bit packed load/store block quantizers and fused RMS-RoPE), but #301
-> does not touch the int8 convrot / `int8_linear` path, so the deltas here are unchanged. A fresh
-> fork-side run on `0.2.41+gb10.1` gave GEMM 3816 ms/forward, rotate+quant 285 ms, modulate
-> 433 → 154 ms and attention 96.5 → 53.7 ms (~6.94 s total); GEMM, modulation and attention match
-> this table.
+> Note: the "stock" column is v0.2.40 (`cdab478`). The fork is now based on v0.2.42 (`4d0a996`),
+> which since v0.2.41 includes #301 (64-bit packed load/store block quantizers and fused RMS-RoPE),
+> the GN/RoPE/AdaLN/neighborhood-attention work (#335/#336/#349/#352) and the cuBLAS workspace
+> lifetime fix (#354); none of them touch the operation order of int8 convrot / `int8_linear`, so the
+> deltas here are unchanged. A fresh fork-side run on `0.2.41+gb10.1` gave GEMM 3816 ms/forward,
+> rotate+quant 285 ms, modulate 433 → 154 ms and attention 96.5 → 53.7 ms (~6.94 s total); GEMM,
+> modulation and attention match this table. `0.2.42+gb10.1` (the 2026-11-29 rebase) reproduces it:
+> 4096³ at 1064.5 µs / 129 TOPS (CUTLASS 1201.3 µs) and M=40/56/64 at 40.8/40.8/40.5 µs (CUTLASS
+> 42.3/64.4/91.1 µs), with Triton still bit-identical to CUTLASS.
 >
 > **The 0.16 s modulation figure assumes the ComfyUI-side hook is applied** (DESIGN §7). Without it the
 > stage returns to the torch implementation at 433 ms and the total becomes 7.33 s / **1.55x** (the

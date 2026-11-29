@@ -3,14 +3,14 @@
 English: [SM121_FORK_GUIDE.en.md](SM121_FORK_GUIDE.en.md)
 
 上流 `Comfy-Org/comfy-kitchen` のフォーク。GB10 (sm_121) 向けに **INT8 GEMM の Triton 経路**と
-**変調（scale/shift）の融合**を追加したもので、実体は `gb10-optimized` ブランチの7コミットです。
+**変調（scale/shift）の融合**を追加したもので、実体は `gb10-optimized` ブランチの13コミットです。
 この文書は用途別に4本へ分割しています（旧 `SM121_FORK_GUIDE.md` 1本を再編）。
 
 | 項目 | 値 |
 | :--- | :--- |
 | 対象機 | dgxspark1（GB10 / 48 SM / 2190 MHz、クロック上限 2200） |
 | 前提 | CUDA 13.x、Python 3.13、`torch 2.15+cu132`、Triton 3.9 |
-| 版数 | `0.2.41+gb10.1`（PEP 440 のローカル版数。上流版との取り違え防止） |
+| 版数 | `0.2.42+gb10.1`（PEP 440 のローカル版数。上流版との取り違え防止） |
 | 変更範囲 | **Python のみ**（CUDA/C++ の差分なし。`_C.abi3.so` は再ビルドするが中身は同一） |
 | 既定ブランチ | `gb10-optimized`（`main` は上流ミラー） |
 
@@ -48,7 +48,7 @@ python -m pytest tests/test_int8.py tests/test_scale_shift.py -q      # 290 pass
 
 ## 2. フォークの状態（要点）
 
-- 既定ブランチは `gb10-optimized`。フォークの実体は `main..gb10-optimized` の7コミットで、
+- 既定ブランチは `gb10-optimized`。フォークの実体は `main..gb10-optimized` の13コミットで、
   `git log --oneline main..origin/gb10-optimized` が正（SHA は rebase ごとに変わる）。
 - `main` は上流と同一コミットのみのミラー。**このクローンで `main` を checkout しない** —
   `~/comfy-kitchen` は ComfyUI の venv に editable で入っているため、切り替えた瞬間に
