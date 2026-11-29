@@ -1170,9 +1170,16 @@ def int8_linear(
     # The custom op has no autograd formula and its meta function ignores residual
     # broadcasting, so only the plain inference call takes the fast path under
     # torch.compile; anything else keeps tracing the Python implementation.
-    if torch.compiler.is_compiling() and residual is None and not any(
-        getattr(t, "requires_grad", False)
-        for t in (x, weight, bias, input_act_weight, residual_scale)
+    # weight_tiled (upstream #360) selects a different registry operation, which the
+    # custom op does not implement, so it must keep the Python path too.
+    if (
+        torch.compiler.is_compiling()
+        and residual is None
+        and not weight_tiled
+        and not any(
+            getattr(t, "requires_grad", False)
+            for t in (x, weight, bias, input_act_weight, residual_scale)
+        )
     ):
         if not isinstance(weight_scale, torch.Tensor):
             weight_scale = torch.tensor(weight_scale, device=x.device, dtype=torch.float32)
