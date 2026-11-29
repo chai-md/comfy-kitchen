@@ -1,7 +1,7 @@
 # GB10 (`sm_121`) fork of `comfy-kitchen` — index
 
 A fork of upstream `Comfy-Org/comfy-kitchen` that adds a **Triton INT8 GEMM path** and **fused
-modulation (scale/shift)** for GB10 (sm_121). The fork is the thirteen commits on
+modulation (scale/shift)** for GB10 (sm_121). The fork is the sixteen commits on
 `gb10-optimized`; this document set is split by purpose (it replaces the former single-file
 `SM121_FORK_GUIDE.md`).
 
@@ -49,7 +49,7 @@ python -m pytest tests/test_int8.py tests/test_scale_shift.py -q      # 290 pass
 
 ## 2. Fork state (the essentials)
 
-- The default branch is `gb10-optimized`. The fork's substance is the thirteen commits in
+- The default branch is `gb10-optimized`. The fork's substance is the sixteen commits in
   `main..gb10-optimized`; `git log --oneline main..origin/gb10-optimized` is authoritative
   (SHAs change on every rebase).
 - `main` is a mirror carrying upstream commits only. **Never check out `main` in this clone** —

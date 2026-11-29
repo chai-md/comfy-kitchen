@@ -3,7 +3,7 @@
 English: [SM121_FORK_GUIDE.en.md](SM121_FORK_GUIDE.en.md)
 
 上流 `Comfy-Org/comfy-kitchen` のフォーク。GB10 (sm_121) 向けに **INT8 GEMM の Triton 経路**と
-**変調（scale/shift）の融合**を追加したもので、実体は `gb10-optimized` ブランチの13コミットです。
+**変調（scale/shift）の融合**を追加したもので、実体は `gb10-optimized` ブランチの16コミットです。
 この文書は用途別に4本へ分割しています（旧 `SM121_FORK_GUIDE.md` 1本を再編）。
 
 | 項目 | 値 |
@@ -48,7 +48,7 @@ python -m pytest tests/test_int8.py tests/test_scale_shift.py -q      # 290 pass
 
 ## 2. フォークの状態（要点）
 
-- 既定ブランチは `gb10-optimized`。フォークの実体は `main..gb10-optimized` の13コミットで、
+- 既定ブランチは `gb10-optimized`。フォークの実体は `main..gb10-optimized` の16コミットで、
   `git log --oneline main..origin/gb10-optimized` が正（SHA は rebase ごとに変わる）。
 - `main` は上流と同一コミットのみのミラー。**このクローンで `main` を checkout しない** —
   `~/comfy-kitchen` は ComfyUI の venv に editable で入っているため、切り替えた瞬間に

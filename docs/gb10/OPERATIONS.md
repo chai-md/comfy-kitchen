@@ -22,9 +22,9 @@ English: [OPERATIONS.en.md](OPERATIONS.en.md)
 | :--- | :--- |
 | フォーク | `chai-md/comfy-kitchen`（`origin`、HTTPS）。**default branch は `gb10-optimized`** |
 | 上流 | `Comfy-Org/comfy-kitchen`（`upstream`、`git fetch upstream` で追従） |
-| 作業ブランチ | **`gb10-optimized`**（13コミット＝パッチ系列5＋docs/bench 6＋版数1＋フック更新1。常に `main` の直上に rebase する） |
+| 作業ブランチ | **`gb10-optimized`**（16コミット＝パッチ系列5＋実装修正1＋docs/bench 8＋版数1＋フック更新1。常に `main` の直上に rebase する） |
 | `main` | **上流のミラー**（上流と同一コミットのみ）。直接コミットしない・checkout しない |
-| 変更の実体 | `git log --oneline main..origin/gb10-optimized` の 13 コミット |
+| 変更の実体 | `git log --oneline main..origin/gb10-optimized` の 16 コミット |
 | ローカル | このリポジトリ。ビルド/テストは直下の `.venv`、ComfyUI から使う場合は ComfyUI 側の venv にも editable で入れる（§3.3） |
 
 ```bash
@@ -45,7 +45,7 @@ git submodule update --init --depth 1   # 必須（§3.1）
 git fetch upstream && git branch -f main upstream/main && git push origin main
 ```
 
-履歴は 13 本（パッチ系列5＋docs/bench 6＋版数1＋フック更新1）。**ブランチ名ではなく範囲で追う**（`main..gb10-optimized` がフォークの実体）。
+履歴は 16 本（パッチ系列5＋実装修正1＋docs/bench 8＋版数1＋フック更新1）。**ブランチ名ではなく範囲で追う**（`main..gb10-optimized` がフォークの実体）。
 
 | コミット | 内容 |
 | :--- | :--- |
@@ -62,6 +62,9 @@ git fetch upstream && git branch -f main upstream/main && git push origin main
 | `7c16bed` | 上流 #301 のカーネルを GB10 帯域天井に対して実測 |
 | `368ce80` | ComfyUI フックを v0.45.0 向けに更新 |
 | `8d808e8` | ComfyUI 側パッチを既定で適用しない方針に変更 |
+| `5659c78` | v0.2.42 への rebase を記録（ベース・版数・コミット範囲・取り直した実測） |
+| `4064844` | `int8_linear`: `weight_tiled` は torch.compile の fast path に乗せない（上流 #360 は別 operation を選ぶ） |
+| `68f6501` | 検証の期待値を v0.2.42 向けに更新（296 passed・ファイル単位実行・GB10 の既知の上流失敗）＝本コミット（amend で SHA は変わる） |
 
 版数の `+gb10.1` は PEP 440 のローカル版数で、既定ブランチから
 `pip install git+https://github.com/chai-md/comfy-kitchen` した場合にこの値になる。既存の editable 環境は
@@ -264,9 +267,17 @@ uv pip install pytest        # 未導入なら
 python -m pytest tests/test_int8.py tests/test_scale_shift.py -q
 ```
 
-期待値: 全件パス（本リポジトリでは `290 passed` = 上流 + 追加 96 ケース）。
+期待値: 全件パス（本リポジトリでは `296 passed` = 上流 + 追加 102 ケース。v0.2.42 時点）。
 `test_scale_shift.py` は非連続ビュー・subnormal・カバレッジ欠落も落とすので、
 カーネルを触ったら必ず両方流すこと。実測の取り直しは [MEASUREMENTS.md](MEASUREMENTS.md) §10。
+
+`tests/` 全体を1プロセスで流すのは当てにならない（実行順で状態が漏れ、単体では通るテストが
+落ちる。例: `test_scale_shift.py` は単体 26 passed / 全体実行では 26 failed）。ファイル単位で
+回すこと。GB10 では上流側のテストが数ファイル落ちるが、いずれもフォークが触っていない経路:
+`test_gemm_bias_contract`（fp16 の非整列 bias/residual のビット一致）、`test_qdq`（fp8 非整列
+ビューの `misaligned address`、以降のテストは sticky error で連鎖エラー）、`test_int8_attention`
+（長系列で NaN）、`test_sol_attn`（検証エラーを期待するテストが raise しない）、
+`test_integration`（`torch.compile` + QuantizedTensor の symbolic shape で AssertionError）。
 
 ---
 

@@ -21,9 +21,9 @@ Japanese: [OPERATIONS.md](OPERATIONS.md)
 | :--- | :--- |
 | Fork | `chai-md/comfy-kitchen` (`origin`, HTTPS). **The default branch is `gb10-optimized`** |
 | Upstream | `Comfy-Org/comfy-kitchen` (`upstream`, followed with `git fetch upstream`) |
-| Work branch | **`gb10-optimized`** (13 commits: 5 patch commits, 6 docs/bench, 1 version, 1 hook refresh. Always rebased directly onto `main`) |
+| Work branch | **`gb10-optimized`** (16 commits: 5 patch commits, 1 implementation fix, 8 docs/bench, 1 version, 1 hook refresh. Always rebased directly onto `main`) |
 | `main` | **Upstream mirror** (upstream commits only). Never commit to it, never check it out |
-| Substance of the fork | The 13 commits in `git log --oneline main..origin/gb10-optimized` |
+| Substance of the fork | The 16 commits in `git log --oneline main..origin/gb10-optimized` |
 | Local | This repository. Build/test in the `.venv` at the repo root; to have ComfyUI use it, install it editable into ComfyUI's venv as well (§3.3) |
 
 ```bash
@@ -44,7 +44,7 @@ Update the mirror without a checkout:
 git fetch upstream && git branch -f main upstream/main && git push origin main
 ```
 
-The history is 13 commits (5 patch commits, 6 docs/bench, 1 version, 1 hook refresh). **Track it by range, not by
+The history is 16 commits (5 patch commits, 1 implementation fix, 8 docs/bench, 1 version, 1 hook refresh). **Track it by range, not by
 branch name** (`main..gb10-optimized` is the substance of the fork).
 
 | Commit | Content |
@@ -62,6 +62,9 @@ branch name** (`main..gb10-optimized` is the substance of the fork).
 | `7c16bed` | Measure the #301 kernels against the GB10 bandwidth roof |
 | `368ce80` | Refresh the ComfyUI hook for v0.45.0 |
 | `8d808e8` | Make the ComfyUI-side patches optional by default |
+| `5659c78` | Record the v0.2.42 rebase (base, version, commit range, re-measured numbers) |
+| `4064844` | `int8_linear`: keep `weight_tiled` off the torch.compile fast path (upstream #360 picks another operation) |
+| `68f6501` | Update the verification expectations for v0.2.42 (296 passed, per-file runs, known GB10 failures) — this commit; the SHA changes on amend |
 
 The `+gb10.1` is a PEP 440 local version; installing `pip install git+https://github.com/chai-md/comfy-kitchen`
 from the default branch produces exactly that. An existing editable environment keeps reporting
@@ -270,9 +273,17 @@ uv pip install pytest        # if missing
 python -m pytest tests/test_int8.py tests/test_scale_shift.py -q
 ```
 
-Expected: everything passes (`290 passed` here = upstream + 96 added cases). `test_scale_shift.py`
+Expected: everything passes (`296 passed` here = upstream + 102 added cases, as of v0.2.42). `test_scale_shift.py`
 also fails on non-contiguous views, subnormals and coverage gaps, so run both whenever you touch
 the kernel. Re-measurement is covered in [MEASUREMENTS.en.md](MEASUREMENTS.en.md) §10.
+
+Running all of `tests/` in one process is unreliable: state leaks between files in execution order and
+tests that pass alone fail in the combined run (e.g. `test_scale_shift.py` is 26 passed alone and
+26 failed in the full run). Run per file. On GB10 a few upstream files fail, all in code paths the fork
+does not touch: `test_gemm_bias_contract` (bit-exactness for misaligned fp16 bias/residual), `test_qdq`
+(`misaligned address` on fp8 misaligned views; later tests cascade with a sticky CUDA error),
+`test_int8_attention` (NaN on long sequences), `test_sol_attn` (tests expecting validation errors that
+are not raised) and `test_integration` (`torch.compile` + QuantizedTensor symbolic-shape AssertionError).
 
 ---
 

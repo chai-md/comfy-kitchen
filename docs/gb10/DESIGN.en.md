@@ -1,6 +1,6 @@
 # GB10 fork design rationale — what changed and why
 
-Scope: `gb10-optimized` in `chai-md/comfy-kitchen` (the thirteen commits in `main..gb10-optimized`).
+Scope: `gb10-optimized` in `chai-md/comfy-kitchen` (the sixteen commits in `main..gb10-optimized`).
 Procedures are in [OPERATIONS.en.md](OPERATIONS.en.md); numbers in [MEASUREMENTS.en.md](MEASUREMENTS.en.md).
 Japanese: [DESIGN.md](DESIGN.md)
 
